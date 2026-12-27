@@ -57,12 +57,26 @@ extern "C"
 #include "GemPropertiesEntryMethods.h"
 #include "SpellEntryMethods.h"
 
+#ifdef MOD_PAGE4_TALENTS
+namespace Page4Talents
+{
+    int LuaBuildPage4Snapshot(lua_State* L);
+    int LuaHandleLuaLearnRequest(lua_State* L);
+}
+#endif
+
 luaL_Reg GlobalMethods[] =
 {
 #ifdef MOD_PLAYERBOTS
     { "GetPlayerbotsMgr", &LuaPlayerBotsMgrGlobal::GetPlayerbotsMgr },
     { "GetRandomPlayerbotMgr", &LuaRandomPlayerBotMgrGlobal::GetRandomPlayerbotMgr },
     { "CreatePlayerbotFactory", &LuaPlayerBotFactoryGlobal::CreatePlayerbotFactory },
+#endif
+
+#ifdef MOD_PAGE4_TALENTS
+    // page4: Page 4 talents server AIO bridge (implemented in mod-page4-talents/src/Page4TalentLuaBridge.cpp)
+    { "BuildPage4Snapshot", &Page4Talents::LuaBuildPage4Snapshot },
+    { "HandleLuaLearnRequest", &Page4Talents::LuaHandleLuaLearnRequest },
 #endif
 
     // Hooks
