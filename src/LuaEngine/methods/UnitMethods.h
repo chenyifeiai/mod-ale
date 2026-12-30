@@ -395,6 +395,24 @@ namespace LuaUnit
     }
 
     /**
+     * Returns true if the [Unit] can legally attack the target [Unit].
+     *
+     * @param [Unit] target
+     * @return bool isValidAttackTarget
+     */
+    int IsValidAttackTarget(lua_State* L, Unit* unit)
+    {
+        Unit* target = ALE::CHECKOBJ<Unit>(L, 2, false);
+        if (!target)
+        {
+            ALE::Push(L, false);
+            return 1;
+        }
+        ALE::Push(L, unit->IsValidAttackTarget(target));
+        return 1;
+    }
+
+    /**
      * Returns true if the [Unit] flagged for PvP.
      *
      * @return bool isPvP

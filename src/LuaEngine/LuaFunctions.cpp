@@ -413,6 +413,7 @@ ALERegister<Unit> UnitMethods[] =
     { "IsCharmed", &LuaUnit::IsCharmed },
     { "IsArmorer", &LuaUnit::IsArmorer },
     { "IsAttackingPlayer", &LuaUnit::IsAttackingPlayer },
+    { "IsValidAttackTarget", &LuaUnit::IsValidAttackTarget },
     { "IsInWater", &LuaUnit::IsInWater },
     { "IsUnderWater", &LuaUnit::IsUnderWater },
     { "IsAuctioneer", &LuaUnit::IsAuctioneer },
