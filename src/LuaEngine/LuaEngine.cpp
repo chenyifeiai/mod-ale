@@ -847,13 +847,36 @@ bool ALE::ExecuteCall(int params, int res)
     int base = top - params;
 
     // Expected: function, [parameters]
-    ASSERT(base > 0);
+    if (base <= 0)
+    {
+        ALE_LOG_ERROR("[ALE]: Cannot execute call: invalid stack state (base={}, top={}, params={}).", base, top, params);
+        lua_settop(L, 0);
+        for (int i = 0; i < res; ++i)
+            lua_pushnil(L);
+        return false;
+    }
 
-    // Check function type
+    // Check function type (avoid luaL_tolstring metamethod invocation & crash-assert)
     if (!lua_isfunction(L, base))
     {
-        ALE_LOG_ERROR("[ALE]: Cannot execute call: registered value is {}, not a function.", luaL_tolstring(L, base, NULL));
-        ASSERT(false); // stack probably corrupt
+        int t = lua_type(L, base);
+        const char* tname = lua_typename(L, t);
+        std::string valDesc;
+        if (t == LUA_TNUMBER)
+            valDesc = std::to_string(lua_tonumber(L, base));
+        else if (t == LUA_TSTRING)
+            valDesc = lua_tostring(L, base);
+        else if (t == LUA_TBOOLEAN)
+            valDesc = lua_toboolean(L, base) ? "true" : "false";
+        else
+            valDesc = tname ? tname : "unknown";
+
+        ALE_LOG_ERROR("[ALE]: Cannot execute call: registered value is {} (type={}), not a function (base={}, top={}, params={}).",
+            valDesc, tname ? tname : "unknown", base, top, params);
+        lua_settop(L, base - 1);
+        for (int i = 0; i < res; ++i)
+            lua_pushnil(L);
+        return false;
     }
 
     bool usetrace = ALEConfig::GetInstance().IsTraceBackEnabled();

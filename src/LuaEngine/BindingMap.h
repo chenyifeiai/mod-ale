@@ -195,7 +195,6 @@ public:
         for (auto i = list.begin(); i != list.end();)
         {
             std::unique_ptr<Binding>& binding = (*i);
-            auto i_prev = (i++);
 
             lua_rawgeti(L, LUA_REGISTRYINDEX, binding->functionReference);
 
@@ -206,9 +205,11 @@ public:
                 if (binding->remainingShots == 0)
                 {
                     id_lookup_table.erase(binding->id);
-                    list.erase(i_prev);
+                    i = list.erase(i);
+                    continue;
                 }
             }
+            ++i;
         }
     }
 };

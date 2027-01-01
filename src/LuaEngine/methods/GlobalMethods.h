@@ -1451,6 +1451,13 @@ namespace LuaGlobalFunctions
 
                 LOCK_ALE;
 
+                // Guard against ALE reload/shutdown invalidating the captured lua_State*.
+                if (!ALE::IsInitialized() || !ALE::GALE || ALE::GALE->L != L)
+                {
+                    delete eq;
+                    return;
+                }
+
                 // Get function
                 lua_rawgeti(L, LUA_REGISTRYINDEX, funcRef);
 
@@ -1771,9 +1778,8 @@ namespace LuaGlobalFunctions
     int RemoveEventById(lua_State* L)
     {
         int eventId = ALE::CHECKVAL<int>(L, 1);
-        bool all_Events = ALE::CHECKVAL<bool>(L, 1, false);
+        bool all_Events = ALE::CHECKVAL<bool>(L, 2, false);
 
-        // not thread safe
         if (all_Events)
             ALE::GetALE(L)->eventMgr->SetState(eventId, LUAEVENT_STATE_ABORT);
         else

@@ -776,6 +776,9 @@ namespace LuaWorldObject
         if (min > max)
             return luaL_argerror(L, 3, "min is bigger than max delay");
 
+        if (!obj->ALEEvents)
+            return 0;
+
         lua_pushvalue(L, 2);
         int functionRef = luaL_ref(L, LUA_REGISTRYINDEX);
         if (functionRef != LUA_REFNIL && functionRef != LUA_NOREF)
@@ -794,7 +797,8 @@ namespace LuaWorldObject
     int RemoveEventById(lua_State* L, WorldObject* obj)
     {
         int eventId = ALE::CHECKVAL<int>(L, 2);
-        obj->ALEEvents->SetState(eventId, LUAEVENT_STATE_ABORT);
+        if (obj->ALEEvents)
+            obj->ALEEvents->SetState(eventId, LUAEVENT_STATE_ABORT);
         return 0;
     }
 
@@ -804,7 +808,8 @@ namespace LuaWorldObject
      */
     int RemoveEvents(lua_State* /*L*/, WorldObject* obj)
     {
-        obj->ALEEvents->SetStates(LUAEVENT_STATE_ABORT);
+        if (obj->ALEEvents)
+            obj->ALEEvents->SetStates(LUAEVENT_STATE_ABORT);
         return 0;
     }
 

@@ -42,7 +42,8 @@ void ALE::OnDummyEffect(WorldObject* pCaster, uint32 spellId, SpellEffIndex effI
 
 void ALE::UpdateAI(GameObject* pGameObject, uint32 diff)
 {
-    pGameObject->ALEEvents->Update(diff);
+    if (pGameObject->ALEEvents)
+        pGameObject->ALEEvents->Update(diff);
     START_HOOK(GAMEOBJECT_EVENT_ON_AIUPDATE, pGameObject->GetEntry());
     Push(pGameObject);
     Push(diff);

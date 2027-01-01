@@ -10,6 +10,7 @@
 #include "ALEUtility.h"
 #include "Common.h"
 #include "Util.h"
+#include <atomic>
 #include <map>
 
 #include "Define.h"
@@ -76,7 +77,8 @@ private:
     void AddEvent(LuaEvent* luaEvent);
     void RemoveEvent(LuaEvent* luaEvent);
     EventList eventList;
-    uint64 m_time;
+    std::atomic<uint64> m_time;
+    std::atomic<bool> hasEvents;
     WorldObject* obj;
     ALE** E;
 };
