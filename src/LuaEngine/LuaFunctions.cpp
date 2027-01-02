@@ -1038,6 +1038,8 @@ ALERegister<PlayerbotAI> PlayerbotAIMethods[] =
     { "IsHealingSpell", &LuaPlayerBotAI::IsHealingSpell },
     { "Class2SpellFamilyName", &LuaPlayerBotAI::Class2SpellFamilyName },
     { "GetItemScoreMultiplier", &LuaPlayerBotAI::GetItemScoreMultiplier },
+    { "SetBusyLease", &LuaPlayerBotAI::SetBusyLease },
+    { "IsBusyLeaseActive", &LuaPlayerBotAI::IsBusyLeaseActive },
 
     { NULL, NULL }
 };

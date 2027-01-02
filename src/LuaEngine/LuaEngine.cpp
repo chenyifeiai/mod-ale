@@ -15,6 +15,7 @@
 #include "ALEUtility.h"
 #include "ALECreatureAI.h"
 #include "ALEInstanceAI.h"
+#include "DynamicObject.h"
 
 #if AC_PLATFORM == AC_PLATFORM_WINDOWS
 #define ALE_WINDOWS
@@ -976,6 +977,22 @@ void ALE::Push(lua_State* luastate, Pet const* pet)
 void ALE::Push(lua_State* luastate, TempSummon const* summon)
 {
     Push<Creature>(luastate, summon);
+}
+void ALE::Push(lua_State* luastate, Bag const* bag)
+{
+    Push<Item>(luastate, bag);
+}
+void ALE::Push(lua_State* luastate, BattlegroundMap const* map)
+{
+    Push<Map>(luastate, map);
+}
+void ALE::Push(lua_State* luastate, InstanceMap const* map)
+{
+    Push<Map>(luastate, map);
+}
+void ALE::Push(lua_State* luastate, DynamicObject const* dynObj)
+{
+    Push<WorldObject>(luastate, dynObj);
 }
 void ALE::Push(lua_State* luastate, Unit const* unit)
 {

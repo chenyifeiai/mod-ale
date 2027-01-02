@@ -18,6 +18,7 @@ extern "C"
 #include "ALEUtility.h"
 #include "SharedDefines.h"
 #include <type_traits>
+#include <typeinfo>
 
 class ALEGlobal
 {
@@ -261,26 +262,37 @@ public:
             return 1;
         }
 
-        // Create new userdata
-        ALEObject** ptrHold = static_cast<ALEObject**>(lua_newuserdata(L, sizeof(ALEObject*)));
-        if (!ptrHold)
+        if (!tname)
         {
-            ALE_LOG_ERROR("{} could not create new userdata", tname);
+            ALE_LOG_ERROR("{} missing metatable (unregistered type)", typeid(T).name());
             lua_pushnil(L);
             return 1;
         }
-        *ptrHold = new ALEObject(const_cast<T*>(obj), manageMemory);
 
-        // Set metatable for it
+        // Validate metatable BEFORE allocating userdata / ALEObject (prevents permanent heap leak)
         lua_pushstring(L, tname);
         lua_rawget(L, LUA_REGISTRYINDEX);
         if (!lua_istable(L, -1))
         {
             ALE_LOG_ERROR("{} missing metatable", tname);
-            lua_pop(L, 2);
+            lua_pop(L, 1);
             lua_pushnil(L);
             return 1;
         }
+
+        // Create new userdata
+        ALEObject** ptrHold = static_cast<ALEObject**>(lua_newuserdata(L, sizeof(ALEObject*)));
+        if (!ptrHold)
+        {
+            ALE_LOG_ERROR("{} could not create new userdata", tname);
+            lua_pop(L, 1);
+            lua_pushnil(L);
+            return 1;
+        }
+        *ptrHold = new ALEObject(const_cast<T*>(obj), manageMemory);
+
+        // Stack: [metatable, userdata] -> move userdata below metatable, then bind metatable
+        lua_insert(L, -2);
         lua_setmetatable(L, -2);
         return 1;
     }

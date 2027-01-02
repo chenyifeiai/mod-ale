@@ -2075,6 +2075,30 @@ namespace LuaPlayerBotAI
         ALE::Push(L, PlayerbotAI::GetItemScoreMultiplier(static_cast<ItemQualities>(quality)));
         return 1;
     }
+
+    /**
+     * Sets or clears an external busy lease (seconds; 0 clears immediately) so PvPLife and
+     * RandomPlayerbotMgr will not teleport or reassign this bot during active social/v3 tasks.
+     *
+     * @param uint32 durationSec = 0
+     */
+    int SetBusyLease(lua_State* L, PlayerbotAI* botAI)
+    {
+        uint32 durationSec = ALE::CHECKVAL<uint32>(L, 2, 0);
+        botAI->SetExternalBusyLease(durationSec);
+        return 0;
+    }
+
+    /**
+     * Returns `true` if this bot currently has an active social plan or external busy lease.
+     *
+     * @return bool busy
+     */
+    int IsBusyLeaseActive(lua_State* L, PlayerbotAI* botAI)
+    {
+        ALE::Push(L, botAI->IsBusyForSocialOrV3());
+        return 1;
+    }
 };
 #endif // MOD_PLAYERBOTS
 #endif // PLAYERBOTAIMETHODS_H
