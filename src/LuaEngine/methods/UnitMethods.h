@@ -2567,12 +2567,50 @@ namespace LuaUnit
         uint32 school = ALE::CHECKVAL<uint32>(L, 5, MAX_SPELL_SCHOOL);
         uint32 spell = ALE::CHECKVAL<uint32>(L, 6, 0);
         if (school > MAX_SPELL_SCHOOL)
-            return luaL_argerror(L, 6, "valid SpellSchool expected");
+            return luaL_argerror(L, 5, "valid SpellSchool expected");
 
-        // flat melee damage without resistence/etc reduction
+        if (spell)
+        {
+            if (SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spell))
+            {
+                if (!damage || !target->IsAlive() || target->IsInFlight() || (target->IsCreature() && target->ToCreature()->IsEvadingAttacks()))
+                    return 0;
+
+                SpellSchoolMask schoolmask = (school < MAX_SPELL_SCHOOL)
+                    ? SpellSchoolMask(1 << school)
+                    : spellInfo->GetSchoolMask();
+                if (!schoolmask)
+                    schoolmask = SPELL_SCHOOL_MASK_NORMAL;
+
+                SpellNonMeleeDamage dmgInfo(unit, target, spellInfo, schoolmask);
+                if (school == MAX_SPELL_SCHOOL)
+                {
+                    // Flat direct damage with spell attribution (preserve MAX_SPELL_SCHOOL unmitigated semantics)
+                    dmgInfo.damage = damage;
+                }
+                else
+                {
+                    if (Unit::IsDamageReducedByArmor(schoolmask))
+                        damage = Unit::CalcArmorReducedDamage(unit, target, damage, nullptr, BASE_ATTACK);
+
+                    DamageInfo calcInfo(unit, target, damage, spellInfo, schoolmask, SPELL_DIRECT_DAMAGE);
+                    Unit::CalcAbsorbResist(calcInfo);
+                    dmgInfo.damage = calcInfo.GetDamage();
+                    dmgInfo.absorb = calcInfo.GetAbsorb();
+                    dmgInfo.resist = calcInfo.GetResist();
+                }
+
+                Unit::DealDamageMods(dmgInfo.target, dmgInfo.damage, &dmgInfo.absorb);
+                unit->SendSpellNonMeleeDamageLog(&dmgInfo);
+                unit->DealSpellDamage(&dmgInfo, durabilityloss);
+                return 0;
+            }
+        }
+
+        // flat melee damage without resistance/etc reduction (or unknown spell fallback)
         if (school == MAX_SPELL_SCHOOL)
         {
-            Unit::DealDamage(unit, target, damage, NULL, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, NULL, durabilityloss);
+            Unit::DealDamage(unit, target, damage, nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, nullptr, durabilityloss);
             unit->SendAttackStateUpdate(HITINFO_AFFECTS_VICTIM, target, 1, SPELL_SCHOOL_MASK_NORMAL, damage, 0, 0, VICTIMSTATE_HIT, 0);
             return 0;
         }
@@ -2580,37 +2618,17 @@ namespace LuaUnit
         SpellSchoolMask schoolmask = SpellSchoolMask(1 << school);
 
         if (Unit::IsDamageReducedByArmor(schoolmask))
-            damage = Unit::CalcArmorReducedDamage(unit, target, damage, NULL, BASE_ATTACK);
+            damage = Unit::CalcArmorReducedDamage(unit, target, damage, nullptr, BASE_ATTACK);
 
-        if (!spell)
-        {
-            DamageInfo dmgInfo(unit, target, damage, nullptr, schoolmask, SPELL_DIRECT_DAMAGE);
-            unit->CalcAbsorbResist(dmgInfo);
+        DamageInfo dmgInfo(unit, target, damage, nullptr, schoolmask, SPELL_DIRECT_DAMAGE);
+        Unit::CalcAbsorbResist(dmgInfo);
 
-            if (!dmgInfo.GetDamage())
-                damage = 0;
-            else
-                damage = dmgInfo.GetDamage();
-
-            uint32 absorb = dmgInfo.GetAbsorb();
-            uint32 resist = dmgInfo.GetResist();
-            unit->DealDamageMods(target, damage, &absorb);
-            Unit::DealDamage(unit, target, damage, NULL, DIRECT_DAMAGE, schoolmask, NULL, false);
-            unit->SendAttackStateUpdate(HITINFO_AFFECTS_VICTIM, target, 0, schoolmask, damage, absorb, resist, VICTIMSTATE_HIT, 0);
-            return 0;
-        }
-
-        if (!spell)
-            return 0;
-
-        SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spell);
-        if (!spellInfo)
-            return 0;
-
-        SpellNonMeleeDamage dmgInfo(unit, target, spellInfo, spellInfo->GetSchoolMask());
-        Unit::DealDamageMods(dmgInfo.target, dmgInfo.damage, &dmgInfo.absorb);
-        unit->SendSpellNonMeleeDamageLog(&dmgInfo);
-        unit->DealSpellDamage(&dmgInfo, true);
+        damage = dmgInfo.GetDamage();
+        uint32 absorb = dmgInfo.GetAbsorb();
+        uint32 resist = dmgInfo.GetResist();
+        Unit::DealDamageMods(target, damage, &absorb);
+        Unit::DealDamage(unit, target, damage, nullptr, DIRECT_DAMAGE, schoolmask, nullptr, durabilityloss);
+        unit->SendAttackStateUpdate(HITINFO_AFFECTS_VICTIM, target, 0, schoolmask, damage, absorb, resist, VICTIMSTATE_HIT, 0);
         return 0;
     }
 
@@ -2629,7 +2647,10 @@ namespace LuaUnit
         uint32 amount = ALE::CHECKVAL<uint32>(L, 4);
         bool critical = ALE::CHECKVAL<bool>(L, 5, false);
 
-        if (const SpellInfo* info = sSpellMgr->GetSpellInfo(spell))
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(spell);
+        if (!info && spell != 35172)
+            info = sSpellMgr->GetSpellInfo(35172);
+        if (info)
         {
             HealInfo healInfo(unit, target, amount, info, info->GetSchoolMask());
             unit->HealBySpell(healInfo, critical);

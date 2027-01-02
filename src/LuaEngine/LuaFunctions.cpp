@@ -2349,4 +2349,8 @@ void RegisterFunctions(ALE* E)
     ALETemplate<long long>::Register(E, "long long", true);
 
     ALETemplate<unsigned long long>::Register(E, "unsigned long long", true);
+
+    // Runtime capability marker for Lua scripts to safely enable Unit:DealDamage(..., spellId)
+    lua_pushboolean(E->L, 1);
+    lua_setglobal(E->L, "ALE_SPELL_DAMAGE_LOG_SUPPORT");
 }
