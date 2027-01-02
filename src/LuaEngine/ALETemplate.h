@@ -264,7 +264,7 @@ public:
 
         if (!tname)
         {
-            ALE_LOG_ERROR("{} missing metatable (unregistered type)", typeid(T).name());
+            ALE_LOG_ERROR("{} missing metatable (unregistered type)", typeid(T*).name());
             lua_pushnil(L);
             return 1;
         }
